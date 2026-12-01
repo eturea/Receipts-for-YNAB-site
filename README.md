@@ -12,7 +12,7 @@ https://eturea.github.io/Receipts-for-YNAB-site/
 - **changelog.html** - What's New / release notes
 - **assets/site.css** - Shared stylesheet for all five pages (dark first, light via `data-theme`)
 - **assets/site.js** - Theme toggle, FAQ accordion, hero video, license expander
-- **assets/** - App icon, favicon, og-image, screenshots, `screenrecording01.mp4` and its two still frames (`rec-still-dark.png`, `rec-still-light.png`)
+- **assets/** - App icon, favicon, og-image, screenshots, `screenrecording02.mp4` and its still frame (`rec02-still.png`)
 
 Plain static HTML: no framework, no build step. `.nojekyll` is present, so every committed file is published as-is.
 
