@@ -42,6 +42,18 @@
     });
   });
 
+  // FAQ link: an address or in-page link naming a FAQ item opens its answer.
+  function openFaqItem(hash) {
+    var item = hash && hash.length > 1 && document.getElementById(hash.slice(1));
+    var btn = item && item.classList.contains('faq-item') && item.querySelector('.faq-q');
+    if (btn && btn.getAttribute('aria-expanded') !== 'true') btn.click();
+  }
+  openFaqItem(location.hash);
+  window.addEventListener('hashchange', function () { openFaqItem(location.hash); });
+  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    a.addEventListener('click', function () { openFaqItem(a.getAttribute('href')); });
+  });
+
   // Hero video: the still overlay plays the recording once from the start.
   var video = document.querySelector('.phone video');
   var still = document.querySelector('.phone-still');
