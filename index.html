@@ -20,8 +20,8 @@
     </script>
 
     <!-- SEO Meta Tags -->
-    <title>Receipts for YNAB - Scan Receipts to YNAB with Apple Intelligence</title>
-    <meta name="description" content="Transform paper receipts into YNAB transactions instantly. Powered by Apple Intelligence for 100% on-device processing. New: link receipts to YNAB transactions and keep the photo on your iPhone.">
+    <title>Receipts for YNAB: Snap a Receipt, Get a YNAB Split</title>
+    <meta name="description" content="Snap a receipt, review the suggested categories, and send it to YNAB as one split transaction. Free to start with 10 scans and 5 YNAB uploads a month. Not affiliated with YNAB.">
     <meta name="keywords" content="YNAB, receipt scanner, Apple Intelligence, iOS app, budgeting, expense tracking, receipt to YNAB, on-device AI, iPad receipt scanner, multi-budget YNAB, receipt vault, receipt storage, grocery receipt scanner, line item splitting, YNAB categories, Neural Engine, bank import matching, offline receipt scanner, receipt search, local receipt storage YNAB, link receipts to YNAB, on-device receipt vault, YNAB transaction memo code, find receipt from YNAB transaction, private receipt links">
     <meta name="author" content="eTurea">
     <meta name="robots" content="index, follow">
@@ -29,14 +29,14 @@
     <!-- Open Graph / Social Media -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://eturea.github.io/Receipts-for-YNAB-site/">
-    <meta property="og:title" content="Receipts for YNAB - AI-Powered Receipt Scanner">
-    <meta property="og:description" content="Scan receipts and sync to YNAB instantly. Keep your receipt photos on your iPhone and link them to YNAB transactions with a private reference code.">
+    <meta property="og:title" content="Receipts for YNAB: Snap a Receipt, Get a YNAB Split">
+    <meta property="og:description" content="Snap a receipt, review the suggested categories, and send it to YNAB as one split transaction. Free to start with 10 scans and 5 YNAB uploads a month. Not affiliated with YNAB.">
     <meta property="og:image" content="https://eturea.github.io/Receipts-for-YNAB-site/assets/og-image.png">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Receipts for YNAB - AI-Powered Receipt Scanner">
-    <meta name="twitter:description" content="Scan receipts and sync to YNAB instantly. Keep the photo on your iPhone — link it to YNAB with a private reference code.">
+    <meta name="twitter:title" content="Receipts for YNAB: Snap a Receipt, Get a YNAB Split">
+    <meta name="twitter:description" content="Snap a receipt, review the suggested categories, and send it to YNAB as one split transaction. Free to start with 10 scans and 5 YNAB uploads a month. Not affiliated with YNAB.">
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -59,7 +59,7 @@
         "operatingSystem": "iOS 26+, iPadOS 26+",
         "applicationCategory": "FinanceApplication",
         "softwareVersion": "1.1.6",
-        "description": "Transform paper receipts into YNAB transactions with Apple Intelligence. 100% on-device AI processing for privacy. Private Receipt Links keep the photo on your iPhone and add a reference code to the YNAB transaction memo.",
+        "description": "Snap a receipt, review the suggested categories, and send it to YNAB as one split transaction. Free to start with 10 scans and 5 YNAB uploads a month. Not affiliated with YNAB.",
         "offers": {
             "@type": "Offer",
             "price": "0",
@@ -110,10 +110,10 @@
         },
         {
             "@type": "Question",
-            "name": "Are my receipts uploaded?",
+            "name": "Where are receipts read?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Never. All processing happens on your device using Apple Intelligence. We don't operate any servers that collect your data."
+                "text": "In the current version, Apple Intelligence reads receipts on your device. We run no servers of our own and never receive your receipts. Coming in 1.1.7, the AI plan adds an option: Apple's Private Cloud Compute reads receipt photos more reliably, with room for longer receipts. Apple can't access or store your receipt. It stays off until you turn it on."
             }
         },
         {
@@ -185,12 +185,13 @@
         <section class="hero">
             <div class="hero-copy">
                 <img class="hero-icon" src="assets/apple-touch-icon.png" alt="Receipts for YNAB app icon">
-                <h1>Receipts in.<br>Line items out.</h1>
-                <p class="hero-lead">Scan a receipt and Apple Intelligence extracts every item on your iPhone. Keep it locally, or sync it to YNAB split across your categories.</p>
+                <h1>Snap a receipt. Get a YNAB split.</h1>
+                <p class="hero-lead">Stop typing in line items. Apple Intelligence reads each item on your device and suggests a YNAB category for it. Review the split, then send it to YNAB as one transaction. It matches the bank import already in YNAB, so no duplicate.</p>
                 <div class="hero-cta">
                     <a class="app-store-badge" href="https://apps.apple.com/us/app/receipts-for-ynab/id6755055273"><img class="only-dark" src="assets/app-store-badge-black.svg" alt="Download on the App Store" width="144" height="48"><img class="only-light" src="assets/app-store-badge-white.svg" alt="Download on the App Store" width="144" height="48"></a>
-                    <span class="hero-price">Free · 10 AI scans a month</span>
+                    <span class="hero-price">Free each month: 10 scans and 5 uploads to YNAB.</span>
                 </div>
+                <p class="price-note">AI scanning needs Apple Intelligence. Syncing needs a separate YNAB subscription. <a href="#faq-devices">Check supported devices</a></p>
                 <a class="hero-release" href="changelog.html">v1.1.6 is out · <span>See what's new ›</span></a>
                 <div id="coming-soon">
                     <h2 class="hero-release"><span>Coming soon in 1.1.7: AI with Private Cloud Compute</span></h2>
@@ -243,13 +244,13 @@
                         <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-3"><span>Do I need a YNAB account?</span><span class="faq-sign" aria-hidden="true">+</span></button>
                         <p class="faq-a" id="faq-a-3" hidden>Yes, an active YNAB subscription is required to sync receipts. You can scan and store locally without YNAB.</p>
                     </div>
-                    <div class="faq-item">
+                    <div class="faq-item" id="faq-devices" style="scroll-margin-top: 80px">
                         <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-4"><span>What devices are supported?</span><span class="faq-sign" aria-hidden="true">+</span></button>
                         <p class="faq-a" id="faq-a-4" hidden>iPhone and iPad running iOS 26 or iPadOS 26. AI scanning requires Apple Intelligence — iPhone 15 Pro or newer, iPad Pro (M1+), iPad Air (M1+), or iPad mini (A17 Pro). Other devices can use manual entry.</p>
                     </div>
                     <div class="faq-item">
-                        <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-5"><span>Are my receipts uploaded?</span><span class="faq-sign" aria-hidden="true">+</span></button>
-                        <p class="faq-a" id="faq-a-5" hidden>Never. All processing happens on your device using Apple Intelligence. We don't operate any servers that collect your data.</p>
+                        <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-5"><span>Where are receipts read?</span><span class="faq-sign" aria-hidden="true">+</span></button>
+                        <p class="faq-a" id="faq-a-5" hidden>In the current version, Apple Intelligence reads receipts on your device. We run no servers of our own and never receive your receipts. Coming in 1.1.7, the AI plan adds an option: Apple's Private Cloud Compute reads receipt photos more reliably, with room for longer receipts. Apple can't access or store your receipt. It stays off until you turn it on.</p>
                     </div>
                     <div class="faq-item">
                         <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-6"><span>What data goes to YNAB?</span><span class="faq-sign" aria-hidden="true">+</span></button>
