@@ -20,8 +20,8 @@
     </script>
 
     <!-- SEO Meta Tags -->
-    <title>Receipts for YNAB - Scan Receipts to YNAB with Apple Intelligence</title>
-    <meta name="description" content="Transform paper receipts into YNAB transactions instantly. Powered by Apple Intelligence. Processing on your iPhone by default. New: link receipts to YNAB transactions and keep the photo on your iPhone.">
+    <title>Receipts for YNAB: Snap a Receipt, Get a YNAB Split</title>
+    <meta name="description" content="Snap a receipt, review the suggested categories, and send it to YNAB as one split transaction. Free to start with 10 scans and 5 YNAB uploads a month. Not affiliated with YNAB.">
     <meta name="keywords" content="YNAB, receipt scanner, Apple Intelligence, iOS app, budgeting, expense tracking, receipt to YNAB, on-device AI, iPad receipt scanner, multi-budget YNAB, receipt vault, receipt storage, grocery receipt scanner, line item splitting, YNAB categories, Neural Engine, bank import matching, offline receipt scanner, receipt search, local receipt storage YNAB, link receipts to YNAB, on-device receipt vault, YNAB transaction memo code, find receipt from YNAB transaction, private receipt links">
     <meta name="author" content="eTurea">
     <meta name="robots" content="index, follow">
@@ -29,14 +29,14 @@
     <!-- Open Graph / Social Media -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://eturea.github.io/Receipts-for-YNAB-site/">
-    <meta property="og:title" content="Receipts for YNAB - AI-Powered Receipt Scanner">
-    <meta property="og:description" content="Scan receipts and sync to YNAB instantly. Keep your receipt photos on your iPhone and link them to YNAB transactions with a private reference code.">
+    <meta property="og:title" content="Receipts for YNAB: Snap a Receipt, Get a YNAB Split">
+    <meta property="og:description" content="Snap a receipt, review the suggested categories, and send it to YNAB as one split transaction. Free to start with 10 scans and 5 YNAB uploads a month. Not affiliated with YNAB.">
     <meta property="og:image" content="https://eturea.github.io/Receipts-for-YNAB-site/assets/og-image.png">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Receipts for YNAB - AI-Powered Receipt Scanner">
-    <meta name="twitter:description" content="Scan receipts and sync to YNAB instantly. Keep the photo on your iPhone — link it to YNAB with a private reference code.">
+    <meta name="twitter:title" content="Receipts for YNAB: Snap a Receipt, Get a YNAB Split">
+    <meta name="twitter:description" content="Snap a receipt, review the suggested categories, and send it to YNAB as one split transaction. Free to start with 10 scans and 5 YNAB uploads a month. Not affiliated with YNAB.">
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -58,8 +58,8 @@
         "name": "Receipts for YNAB",
         "operatingSystem": "iOS 26+, iPadOS 26+",
         "applicationCategory": "FinanceApplication",
-        "softwareVersion": "1.1.7",
-        "description": "Transform paper receipts into YNAB transactions with Apple Intelligence. Processing on your iPhone by default. Private Receipt Links keep the photo on your iPhone and add a reference code to the YNAB transaction memo.",
+        "softwareVersion": "1.1.6",
+        "description": "Snap a receipt, review the suggested categories, and send it to YNAB as one split transaction. Free to start with 10 scans and 5 YNAB uploads a month. Not affiliated with YNAB.",
         "offers": {
             "@type": "Offer",
             "price": "0",
@@ -89,7 +89,7 @@
             "name": "YNAB now lets me attach receipt photos to transactions. Why use Receipts for YNAB instead?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Both approaches work, it's a matter of preference. YNAB's built-in attachments are convenient if you want everything stored together in YNAB. Receipts for YNAB is for people who'd rather keep their receipt images on their iPhone and just leave a small reference code in the transaction memo. You still get one-tap access from YNAB back to the receipt; the image stays on your iPhone (unless you choose Private Cloud Compute reading)."
+                "text": "Both approaches work — it's a matter of preference. YNAB's built-in attachments are convenient if you want everything stored together in YNAB. Receipts for YNAB is for people who'd rather keep their receipt images on their iPhone and just leave a small reference code in the transaction memo. You still get one-tap access from YNAB back to the receipt; the image just never leaves your device."
             }
         },
         {
@@ -110,10 +110,10 @@
         },
         {
             "@type": "Question",
-            "name": "Are my receipts uploaded?",
+            "name": "Where are receipts read?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Not by default. Receipts are read on your iPhone. If you choose AI with Private Cloud Compute in Settings, your receipt photo is read by Apple's Private Cloud Compute. Apple states that it cannot access your receipt and does not store it. We don't operate any servers that collect your data."
+                "text": "In the current version, Apple Intelligence reads receipts on your device. We run no servers of our own and never receive your receipts. Coming in 1.1.7, the AI plan adds an option: Apple's Private Cloud Compute reads receipt photos more reliably, with room for longer receipts. Apple can't access or store your receipt. It stays off until you turn it on."
             }
         },
         {
@@ -129,7 +129,7 @@
             "name": "Does it work offline?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Receipt scanning works offline when receipts are read on your iPhone, which is the default. An internet connection is needed to sync to YNAB, and for Private Cloud Compute reading if you choose it."
+                "text": "Receipt scanning works completely offline. An internet connection is only needed to sync to YNAB."
             }
         },
         {
@@ -153,7 +153,7 @@
             "name": "Can it read French receipts?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes, on iOS 27 with Apple Intelligence turned on and your iPhone set to French language and France region. Receipts are read on your iPhone by default. The app's interface stays in English for now."
+                "text": "Yes, on iOS 27 with Apple Intelligence turned on and your iPhone set to French language and France region. Receipts are read on your iPhone. The app's interface stays in English for now."
             }
         },
         {
@@ -185,26 +185,30 @@
         <section class="hero">
             <div class="hero-copy">
                 <img class="hero-icon" src="assets/apple-touch-icon.png" alt="Receipts for YNAB app icon">
-                <h1>Receipts in.<br>Line items out.</h1>
-                <p class="hero-lead">Scan a receipt and Apple Intelligence extracts every item, on your iPhone by default. Keep it locally, or sync it to YNAB split across your categories.</p>
+                <h1>Snap a receipt. Get a YNAB split.</h1>
+                <p class="hero-lead">Stop typing in line items. Apple Intelligence reads each item on your device and suggests a YNAB category for it. Review the split, then send it to YNAB as one transaction. It matches the bank import already in YNAB, so no duplicate.</p>
                 <div class="hero-cta">
                     <a class="app-store-badge" href="https://apps.apple.com/us/app/receipts-for-ynab/id6755055273"><img class="only-dark" src="assets/app-store-badge-black.svg" alt="Download on the App Store" width="144" height="48"><img class="only-light" src="assets/app-store-badge-white.svg" alt="Download on the App Store" width="144" height="48"></a>
-                    <span class="hero-price">Free · 10 AI scans a month</span>
+                    <span class="hero-price">Free each month: 10 scans and 5 uploads to YNAB.</span>
                 </div>
-                <a class="hero-release" href="changelog.html">v1.1.7 is out · <span>See what's new ›</span></a>
+                <p class="price-note">AI scanning needs Apple Intelligence. Syncing needs a separate YNAB subscription. <a href="#faq-devices">Check supported devices</a></p>
+                <a class="hero-release" href="changelog.html">v1.1.6 is out · <span>See what's new ›</span></a>
+                <div id="coming-soon">
+                    <h2 class="hero-release"><span>Coming soon in 1.1.7: AI with Private Cloud Compute</span></h2>
+                    <p class="price-note">A new option on the AI plan: Apple's Private Cloud Compute reads receipt photos more reliably, with room for longer receipts. Apple can't access or store your receipt. It stays off until you turn it on; your iPhone still reads receipts by default.</p>
+                </div>
                 <div class="hero-facts">
-                    <div class="hero-fact"><span>On your iPhone</span><span>Extraction runs on the Neural Engine by default. Works offline.</span></div>
-                    <div class="hero-fact"><span>Private</span><span>Photos stay on your iPhone unless you choose Private Cloud Compute reading. YNAB gets a short code.</span></div>
+                    <div class="hero-fact"><span>On-device</span><span>Extraction runs on the Neural Engine. Works offline.</span></div>
+                    <div class="hero-fact"><span>Private</span><span>Photos stay on your iPhone. YNAB gets a short code.</span></div>
                     <div class="hero-fact"><span>YNAB-aware</span><span>Splits by category and matches bank imports.</span></div>
                 </div>
             </div>
             <div class="hero-media">
                 <div class="hero-glow"></div>
                 <div class="phone">
-                    <video src="assets/screenrecording01.mp4" muted playsinline preload="metadata" aria-label="Screen recording: scanning a receipt and extracting line items"></video>
+                    <video src="assets/screenrecording02.mp4" muted playsinline preload="metadata" aria-label="Screen recording: scanning a receipt, reviewing its line items, syncing to YNAB, and choosing where receipts are read"></video>
                     <button class="phone-still" type="button" aria-label="Play screen recording">
-                        <img class="only-dark" src="assets/rec-still-dark.png" alt="" loading="lazy">
-                        <img class="only-light" src="assets/rec-still-light.png" alt="" loading="lazy">
+                        <img src="assets/rec02-still.png" alt="" loading="lazy">
                         <span class="play-pill"><span class="play-dot" aria-hidden="true">▶</span>See it in action</span>
                     </button>
                 </div>
@@ -213,7 +217,7 @@
 
         <section class="steps" id="how-it-works">
             <div class="step"><img src="assets/screenshot-home.png" alt="Capture options: document scanner, camera, photos, file"><p><strong>Scan.</strong> <span>Camera, library, or document scanner.</span></p></div>
-            <div class="step"><img src="assets/screenshot-hero.png" alt="Processing with Apple Intelligence"><p><strong>Extract.</strong> <span>Apple Intelligence reads it, on your iPhone by default.</span></p></div>
+            <div class="step"><img src="assets/screenshot-hero.png" alt="Processing with Apple Intelligence"><p><strong>Extract.</strong> <span>Apple Intelligence reads it on-device.</span></p></div>
             <div class="step"><img src="assets/screenshot-detail.png" alt="Receipt detail linked to YNAB with line items"><p><strong>Save or sync.</strong> <span>Keep it in the vault, or send it to YNAB.</span></p></div>
         </section>
 
@@ -234,19 +238,19 @@
                     </div>
                     <div class="faq-item">
                         <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-2"><span>YNAB now lets me attach receipt photos to transactions. Why use Receipts for YNAB instead?</span><span class="faq-sign" aria-hidden="true">+</span></button>
-                        <p class="faq-a" id="faq-a-2" hidden>Both approaches work, it's a matter of preference. YNAB's built-in attachments are convenient if you want everything stored together in YNAB. Receipts for YNAB is for people who'd rather keep their receipt images on their iPhone and just leave a small reference code in the transaction memo. You still get one-tap access from YNAB back to the receipt; the image stays on your iPhone (unless you choose Private Cloud Compute reading).</p>
+                        <p class="faq-a" id="faq-a-2" hidden>Both approaches work — it's a matter of preference. YNAB's built-in attachments are convenient if you want everything stored together in YNAB. Receipts for YNAB is for people who'd rather keep their receipt images on their iPhone and just leave a small reference code in the transaction memo. You still get one-tap access from YNAB back to the receipt; the image just never leaves your device.</p>
                     </div>
                     <div class="faq-item">
                         <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-3"><span>Do I need a YNAB account?</span><span class="faq-sign" aria-hidden="true">+</span></button>
                         <p class="faq-a" id="faq-a-3" hidden>Yes, an active YNAB subscription is required to sync receipts. You can scan and store locally without YNAB.</p>
                     </div>
-                    <div class="faq-item">
+                    <div class="faq-item" id="faq-devices" style="scroll-margin-top: 80px">
                         <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-4"><span>What devices are supported?</span><span class="faq-sign" aria-hidden="true">+</span></button>
                         <p class="faq-a" id="faq-a-4" hidden>iPhone and iPad running iOS 26 or iPadOS 26. AI scanning requires Apple Intelligence — iPhone 15 Pro or newer, iPad Pro (M1+), iPad Air (M1+), or iPad mini (A17 Pro). Other devices can use manual entry.</p>
                     </div>
                     <div class="faq-item">
-                        <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-5"><span>Are my receipts uploaded?</span><span class="faq-sign" aria-hidden="true">+</span></button>
-                        <p class="faq-a" id="faq-a-5" hidden>Not by default. Receipts are read on your iPhone. If you choose AI with Private Cloud Compute in Settings, your receipt photo is read by Apple's Private Cloud Compute. Apple states that it cannot access your receipt and does not store it. We don't operate any servers that collect your data.</p>
+                        <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-5"><span>Where are receipts read?</span><span class="faq-sign" aria-hidden="true">+</span></button>
+                        <p class="faq-a" id="faq-a-5" hidden>In the current version, Apple Intelligence reads receipts on your device. We run no servers of our own and never receive your receipts. Coming in 1.1.7, the AI plan adds an option: Apple's Private Cloud Compute reads receipt photos more reliably, with room for longer receipts. Apple can't access or store your receipt. It stays off until you turn it on.</p>
                     </div>
                     <div class="faq-item">
                         <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-6"><span>What data goes to YNAB?</span><span class="faq-sign" aria-hidden="true">+</span></button>
@@ -254,7 +258,7 @@
                     </div>
                     <div class="faq-item">
                         <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-7"><span>Does it work offline?</span><span class="faq-sign" aria-hidden="true">+</span></button>
-                        <p class="faq-a" id="faq-a-7" hidden>Receipt scanning works offline when receipts are read on your iPhone, which is the default. An internet connection is needed to sync to YNAB, and for Private Cloud Compute reading if you choose it.</p>
+                        <p class="faq-a" id="faq-a-7" hidden>Receipt scanning works completely offline. An internet connection is only needed to sync to YNAB.</p>
                     </div>
                     <div class="faq-item">
                         <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-8"><span>How do you handle sales tax?</span><span class="faq-sign" aria-hidden="true">+</span></button>
@@ -266,7 +270,7 @@
                     </div>
                     <div class="faq-item">
                         <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-10"><span>Can it read French receipts?</span><span class="faq-sign" aria-hidden="true">+</span></button>
-                        <p class="faq-a" id="faq-a-10" hidden>Yes, on iOS 27 with Apple Intelligence turned on and your iPhone set to French language and France region. Receipts are read on your iPhone by default. The app's interface stays in English for now.</p>
+                        <p class="faq-a" id="faq-a-10" hidden>Yes, on iOS 27 with Apple Intelligence turned on and your iPhone set to French language and France region. Receipts are read on your iPhone. The app's interface stays in English for now.</p>
                     </div>
                     <div class="faq-item">
                         <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-11"><span>Is this affiliated with YNAB?</span><span class="faq-sign" aria-hidden="true">+</span></button>
