@@ -4,7 +4,7 @@
 
 Marketing and support website for **Receipts for YNAB** (iOS receipt-scanning
 app, `~/projects/rfy/app`). Static site served via GitHub Pages
-(https://eturea.github.io/Receipts-for-YNAB-site/) — no build step, no
+(https://eturea.github.io/Receipts-for-YNAB-site/): no build step, no
 framework, no Xcode tooling. The app repo's `CLAUDE.md` carries the app-side
 context; this repo is site content only.
 
