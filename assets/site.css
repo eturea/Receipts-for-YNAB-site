@@ -468,11 +468,59 @@ img, video { max-width: 100%; }
 .promo-details li:last-child { margin-bottom: 0; }
 .promo-details a, .promo-pricing a { color: var(--link); }
 
+/* Banner below the nav (#1083). It scrolls with the page; the whole banner links to #anniversary. */
+:root { --promo-tint-a: rgba(191,90,242,.26); --promo-tint-b: rgba(255,55,95,.20); --promo-banner-eyebrow: #cf7dfa; }
+:root[data-theme="light"] { --promo-tint-a: rgba(137,68,171,.18); --promo-tint-b: rgba(215,0,21,.12); --promo-banner-eyebrow: #763a96; }
+.promo-banner {
+  background: linear-gradient(90deg, var(--promo-tint-a), var(--promo-tint-b)), var(--bg);
+  border-bottom: 1px solid var(--line);
+  color: var(--fg);
+}
+.promo-banner:hover { opacity: 1; }
+.promo-banner:hover .promo-banner-cta { opacity: .8; }
+.promo-banner:focus-visible { outline: 2px solid var(--link); outline-offset: -4px; }
+.promo-banner-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 18px 40px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+}
+.promo-banner-text { display: flex; flex-direction: column; gap: 3px; }
+.promo-banner-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--promo-banner-eyebrow); }
+.promo-banner-title { font-size: clamp(22px, 2.2vw, 30px); font-weight: 700; line-height: 1.15; letter-spacing: -.025em; }
+.promo-banner-sub { font-size: 15px; font-weight: 500; line-height: 1.35; }
+.promo-banner-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 22px;
+  gap: 6px;
+  border-radius: 980px;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font: 600 15px var(--font);
+}
+@media (prefers-reduced-motion: reduce) { html.promo-on { scroll-behavior: auto; } }
+
 /* ---------- Small screens ---------- */
 @media (max-width: 600px) {
   .promo { padding: 24px 20px 20px; }
   .promo-title { font-size: 22px; }
   .promo-cta, .promo-copy { flex: 1 1 100%; }
+  .promo-banner-inner { padding: 14px 24px; gap: 10px 16px; }
+  .promo-banner-title { font-size: 20px; }
+  .promo-banner-sub { font-size: 14px; }
+  .promo-banner-cta { min-height: 40px; padding: 0 18px; font-size: 14px; }
+  /* While the campaign runs: the phone nav is taller than 80px, and a tighter hero top keeps the
+     headline on the first screen under the banner. Both end with the campaign. */
+  .promo { scroll-margin-top: 120px; }
+  .promo-on .hero { padding-top: 24px; }
+  .promo-on .hero-icon { width: 56px; height: 56px; border-radius: 13px; margin-bottom: 20px; }
   .hero { padding: 48px 0 72px; gap: 48px; }
   .hero-fact { grid-template-columns: 100px 1fr; }
   .steps { padding: 40px 20px; }
