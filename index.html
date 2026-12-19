@@ -50,6 +50,9 @@
 
     <link rel="stylesheet" href="assets/site.css">
 
+    <!-- Temporary promotion (#1081): its switch and end date are in assets/promo.js -->
+    <script src="assets/promo.js"></script>
+
     <!-- Structured Data -->
     <script type="application/ld+json">
     {
@@ -192,6 +195,36 @@
                     <span class="hero-price">Free each month: 10 scans and 5 uploads to YNAB.</span>
                 </div>
                 <p class="price-note">AI scanning needs Apple Intelligence. Syncing needs a separate YNAB subscription. <a href="#faq-devices">Check supported devices</a></p>
+                <!-- Temporary promotion (#1081): shown only while assets/promo.js says it is on; its link is set there -->
+                <section class="promo" id="anniversary" aria-labelledby="anniversary-title" data-promo>
+                    <p class="promo-eyebrow">First anniversary</p>
+                    <h2 class="promo-title" id="anniversary-title">Celebrate our first year with 2 months of AI Scanning free.</h2>
+                    <p class="promo-body">A year ago, Receipts for YNAB started as a personal project to make splitting receipts easier. Thank you to everyone who has tried it, shared feedback and helped shape the app.</p>
+                    <p class="promo-body">Enjoy unlimited AI scanning and YNAB uploads, including optional Apple Private Cloud Compute.</p>
+                    <p class="promo-reassure"><span class="promo-check" aria-hidden="true">✓</span>No automatic renewal. No cancellation needed.</p>
+                    <div class="promo-actions">
+                        <a class="promo-cta" data-promo-link>Redeem 2 Free Months</a>
+                        <button class="promo-copy" type="button"><span class="promo-copy-text">Copy redemption link</span></button>
+                    </div>
+                    <span class="promo-status" role="status"></span>
+                    <label class="promo-link-field" hidden><span>Redemption link</span><input type="text" readonly data-promo-link-field></label>
+                    <p class="promo-meta">Limited to 500 redemptions · Through January&nbsp;23,&nbsp;2027</p>
+                    <p class="promo-meta">For new and returning subscribers without an active subscription.</p>
+                    <details class="promo-details">
+                        <summary>Offer details and device requirements</summary>
+                        <ul>
+                            <li>Open the redemption link on the iPhone or iPad where you use Receipts for YNAB, then follow the steps in the App Store. On a computer, copy the link and open it on your iPhone or iPad, for example by sending it to yourself.</li>
+                            <li>The App Store may ask you to sign in with an Apple Account that has a payment method.</li>
+                            <li>For new subscribers and past subscribers whose plan has ended. Not available while a Manual or AI plan is active, including a free trial.</li>
+                            <li>Available in the countries where the app is sold: the US, UK, Canada, Australia, New Zealand, Philippines, Singapore, India, Ireland, South Africa and France.</li>
+                            <li>AI scanning requires a compatible Apple Intelligence device. <a href="#faq-devices">Check supported devices</a></li>
+                            <li>Private Cloud Compute is optional, stays off until you turn it on, and requires iOS 27 or iPadOS 27. With it on, Apple's Private Cloud Compute reads your receipts instead of your device.</li>
+                            <li>A separate YNAB subscription is required to sync transactions.</li>
+                            <li>After two months you return to the Free plan unless you choose to subscribe.</li>
+                            <li>Redeem by the end of January 23, 2027, Pacific Time. Limited to 500 redemptions in total.</li>
+                        </ul>
+                    </details>
+                </section>
                 <a class="hero-release" href="changelog.html">v1.1.7 is out · <span>See what's new ›</span></a>
                 <div id="release-highlight">
                     <h2 class="hero-release"><span>New in 1.1.7: AI with Private Cloud Compute</span></h2>
@@ -228,6 +261,7 @@
                 <div class="price-row"><span>Manual Entry</span><span>$0.99/mo · $9.99/yr</span></div>
                 <div class="price-row"><span>AI Scanning</span><span>$2.99/mo · $29.99/yr</span></div>
                 <p class="price-note">14-day free trial on paid plans. AI Scanning needs Apple Intelligence (iPhone 15 Pro+ or iPad with M1/A17 Pro). No ads. Cancel anytime from your Apple ID settings. A YNAB subscription is required separately to sync receipts.</p>
+                <p class="price-note promo-pricing" data-promo>First anniversary: 2 months of AI Scanning free for new and past subscribers, through January 23, 2027. <a href="#anniversary">See the offer ›</a></p>
             </div>
             <div id="faq">
                 <h2>FAQ</h2>
