@@ -355,7 +355,8 @@ img, video { max-width: 100%; }
 .doc .tag-fixed { background: var(--tag-fixed-bg); color: var(--tag-fixed-fg); }
 
 /* ---------- Temporary promotion (#1081) ----------
-   Hidden unless assets/promo.js adds .promo-on to <html>. Delete this whole block with promo.js. */
+   Hidden unless assets/promo.js adds .promo-on to <html>. Delete this whole block with promo.js,
+   and the promo lines marked (#1081, #1083) in the Small screens block. */
 [data-promo] { display: none; }
 .promo-on [data-promo] { display: block; }
 :root { --promo-a: #bf5af2; --promo-b: #ff375f; }
@@ -472,12 +473,13 @@ img, video { max-width: 100%; }
 :root { --promo-tint-a: rgba(191,90,242,.26); --promo-tint-b: rgba(255,55,95,.20); --promo-banner-eyebrow: #cf7dfa; }
 :root[data-theme="light"] { --promo-tint-a: rgba(137,68,171,.18); --promo-tint-b: rgba(215,0,21,.12); --promo-banner-eyebrow: #763a96; }
 .promo-banner {
+  display: block;
   background: linear-gradient(90deg, var(--promo-tint-a), var(--promo-tint-b)), var(--bg);
   border-bottom: 1px solid var(--line);
   color: var(--fg);
 }
 .promo-banner:hover { opacity: 1; }
-.promo-banner:hover .promo-banner-cta { opacity: .8; }
+@media (hover: hover) { .promo-banner:hover .promo-banner-cta { opacity: .8; } }
 .promo-banner:focus-visible { outline: 2px solid var(--link); outline-offset: -4px; }
 .promo-banner-inner {
   max-width: 1200px;
@@ -509,6 +511,7 @@ img, video { max-width: 100%; }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 600px) {
+  /* Promotion (#1081, #1083): from here to the hero-icon line; delete with the campaign. */
   .promo { padding: 24px 20px 20px; }
   .promo-title { font-size: 22px; }
   .promo-cta, .promo-copy { flex: 1 1 100%; }
