@@ -11,11 +11,16 @@ each checked). Not inside a repository: allowed.
 Universal rules, every repository:
   U1  push with --force, -f, --force-with-lease, --force-if-includes, or a + refspec
   U2  push naming local-history, or --all or --mirror
-  U3  push with --no-verify or -c core.hooksPath=; a push of a wip/* branch; a push whose outgoing
-      commits carry "do not push" or "local only"; a push whose source cannot be resolved from the
+  U3  a core.hooksPath override on any git command, from any cwd (gh-ticket#75): -c or --config-env naming the
+      key, a GIT_CONFIG_KEY_<n> or GIT_CONFIG_PARAMETERS variable in the same text as the key (raw text, quotes
+      ignored), or a git config call naming the key (or removing or renaming the core section) that is not a
+      plain read; push with --no-verify; a push of a wip/* branch; a push whose outgoing
+      commits carry a push marker: "do not push", or "local only" where it marks the commit and is not
+      a name inside a sentence (MARKERS, gh-ticket#110); a push whose source cannot be resolved from the
       command and the config with certainty ("name the refspec"): a bare push follows
       remote.<r>.push, else push.default (simple, current, upstream; matching and nothing are
-      refused). Grouped short flags (-uf, -Df) are split before every check.
+      refused). Grouped short flags (-uf, -Df) are split before every check. The word after a push option
+      that takes a value (PUSH_OPTS_WITH_VALUE) is that value, so -o --force is no force push (gh-ticket#63)
   U4  branch deletion and ref removal (branch -d/-D, push --delete, a :X refspec, update-ref -d,
       worktree remove --force); any rename (branch -m/-M/--move), which deletes the old name: copy it
       with branch -c (gh-ticket#57); commit --amend, rebase, reset --hard on or naming a protected
@@ -56,7 +61,8 @@ Universal rules, every repository:
       heredoc bodies included): (c1) the shim's marker GH_TICKET_INNER named anywhere, a word character before it
       included (-S<name>, X<name>; gh-ticket#53), when no word character follows it; (c2) gh named by a path, a run
       of text (cut at whitespace, ; & | ( ) < >, quotes and backquotes) ending in /gh in any case, except a path to
-      the shim (shim/gh) and gh's own folders (~/.config/gh, ~/.local/share/gh, ~/.local/state/gh, ~/.cache/gh);
+      the shim (shim/gh) and gh's own folders (~/.config/gh, ~/.local/share/gh, ~/.local/state/gh, ~/.cache/gh), and
+      plain names as an argument's text (simctl/gh in a label, sed 's/gh ...', GH_TEXT; gh-ticket#176), never bin/gh;
       (c3) text that sets PATH and names gh: PATH= or PATH+= at a word start, export, typeset, declare, local or
       readonly naming PATH in the same simple command, or zsh's path=(, path+=( and path[, in a text that also names
       gh or gh-ticket as a word, any case (at the start, or after whitespace, ; & | ( / a quote or a backquote; not
@@ -86,13 +92,24 @@ xargs -I {} keeps its placeholder. A cd inside a structure, a script, a split st
 wrapper (env cd) or a runner, or spelled CD, adds a folder to check, never moves there. The cost:
 a forbidden shape typed unquoted as another command's arguments (echo gh pr merge) is refused
 too: quote it. No word is exempt, a shell's data after its -c script included (bash -c '...' _
-git commit), and any -S STR is read as a split string (git log -S 'git push --force' is
-refused). After the parse, a raw-text backstop (gh only) refuses a pipeline
+git commit), and any -S STR is read as a split string, except git's own search in git log, show,
+diff, reflog and whatchanged (gh-ticket#166: git log -S '[x]' passes, and -S "$(...)" is still
+refused). A comment or a misread heredoc mark cannot hide a command (gh-ticket#190, gh-ticket#191): a text holding
+a # is read again without its comments once it passes every check, and one holding a << without its heredocs too, each
+found as the shell finds it (strip_comments); these readings can only refuse. The one for a << runs twice, for zsh and
+bash part ways and some marks are unclear, and the second time (WIDE, gh-ticket#195) a body is a script when a shell's name
+stands anywhere in its pipeline, and the $( ) and backquotes in a body with an unquoted end word are commands; not always
+seen is a shell inside or after a compound command of that pipeline (( ), { }, if, a loop, case) or in a $( ) there, and a
+heredoc in "$( )" is not read (gh-ticket#47). After the
+parse, a raw-text backstop (gh only) refuses a pipeline
 (backslash-newlines joined, then split at ; && || & and newlines, never at |, ignoring quotes,
 heredoc bodies included) whose case-insensitive whole words name gh, pr and merge,
 create, new or revert (U6), or gh, ticket, merge and a --no-codex prefix (U5), whatever its shape: put such
-text in a file, or search with the Grep tool. Its refusal speaks before U7's and U8's. The backstop skips
-only those eight U6 help lines.
+text in a file, or search with the Read tool. Its refusal speaks before U7's and U8's. The backstop skips
+those eight U6 help lines. Its U6 check also stands aside for read calls (gh-ticket#175): every gh and pr in the
+pipeline, read with its quotes and without, stands in gh [-R X] pr view, list, checks, diff or status, and the
+pipeline holds no $( ), <( ), >( ), =(, backquote, shell name or variable but a read call's own argument, which could build or run
+another call.
 PR rules, only in the opted-in repositories (hooks/opt-in.txt next to this file, plus the
 repository a per-repo copy is committed in), unless the file git-policy-off exists in the
 repository's common git dir:
@@ -115,12 +132,30 @@ import re
 import shlex
 import subprocess
 import sys
+from bisect import bisect_left
 from pathlib import Path
 
 OWNER = "eturea"
 INTEGRATION = ("main", "develop")
 PROTECTED_BRANCHES = ("fix/v115-restore-reseeds-stock-pool",)
-MARKERS = re.compile(r"do[ _-]*not[ _-]*push|local[ _-]*only", re.IGNORECASE)
+# The push markers. The second is also a filter's name in a product (gh-ticket#110), so it blocks where it marks the
+# commit and where that is unclear, not inside a sentence. gh-ticket and pre-push hold the same
+# pattern (MK110 in git-policy-tests.py). \s is any whitespace, a tab or a newline too.
+MARKERS = re.compile(r"""
+    (do[\s_-]*not[\s_-]*push)                          # the first marker, anywhere
+  | (?: \A[\W_]*(?:wip(?:\([^)\n]*\))?[\W_]*)?         # the second: it begins the subject, after wip: too
+      | \A(?:.|\n(?!\s*\n))*?[(\[{<][^()\[\]{}<\n]*    # stands in brackets there
+      | [.!?](?:[^\w\s.!?:=]|_)*\s[\W_]*               # begins a sentence (x != y and feat!: end none)
+      | \A\s*\S.*\n(?:[\s\S]*?[:;])?(?:[^\w:;]|_)*     # begins the body, or follows a colon or semicolon in it
+      | \n(?!(?:(?<=,\n)|(?<=[ ]a\n)|(?<=[ ](?:an|of|or|to|in)\n)|(?<=[ ](?:the|and|for|its)\n)|(?<=[ ](?:with|from|into)\n))
+            [^\S\n]*(?-i:local-only|localOnly|Local[ ]Only)[^\S\n]*\w)     # begins a line (a list item, a quote), but
+        (?:[^\w\n]*\w{1,3}[)\]])?[\W_]*                # not as a wrapped sentence's adjective or name: the line above
+                                                       # ends in the middle of a sentence, and a word follows it
+    )(local[\s_-]*only)
+  | \A(?:.|\n(?!\s*\n))*?(local[\s_-]*only)(?=         # ends the subject, punctuation and brackets after it skipped
+        (?:[^\w(\[{\n]|_|[(\[{][^()\[\]{}\n]*[)\]}])*(?:[(\[{][^()\[\]{}\n]*)?(?:\n|\Z)
+      | [^()\[\]{}\n]*[)\]}])                          # or stands before a closing bracket there
+""", re.IGNORECASE | re.VERBOSE)
 BRANCH_OK = re.compile(r"^(fix|feat|chore|worker)/\d+-[A-Za-z0-9._-]+$|^(probe|spike|wip)/[A-Za-z0-9._/-]+$"
                        r"|^worktree-[A-Za-z0-9._-]+$")       # worktree-agent-<hex>: Claude Code's worktree isolation
 GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix",
@@ -146,6 +181,8 @@ def merge_opt_takes_value(a):
     return a.startswith("--") and len(a) >= 3 and "=" not in a and any(o.startswith(a) for o in MERGE_LONG_WITH_VALUE)
 PUSH_OPTS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec", "--recurse-submodules"}
 # --signed[=(yes|no|if-asked)] takes its value attached only: a standalone --signed consumes nothing.
+# the search route in every refusal that has one: each session has the Read tool, not each has Grep (gh-ticket#174)
+SEARCH = "to search for this text, read the file with the Read tool, or use the Grep tool where the session has it"
 HERE = Path(__file__).resolve().parent
 LOG = Path.home() / ".cache/gh-ticket/git-policy.log"
 
@@ -157,6 +194,247 @@ class Deny(Exception):
 
 
 # ---------------------------------------------------------------- command text -> segments
+
+BARE = ""                                              # the reading: "" the first, "#" without comments (gh-ticket#190),
+                                                       # "<<" also without heredocs as the shell finds them (gh-ticket#191),
+WIDE = "<<+"                                           # and this one the same, each unclear one the other way (gh-ticket#195)
+NO_COMMAND = ('"', "${", "((", "<<")                   # strip_comments: what is open where no command is read
+HEREDOC_MARK = re.compile(r"<(?:\\\n)*<(?:\\\n)?(-?)(?:[ \t]|\\\n)*(?!\\\n)"
+                          r"((?:\\.|\$'(?:[^'\\]|\\.)*'|'[^']*'|\"(?:[^\"\\]|\\.)*\"|[^\s;&|()<>'\"\\`])+)", re.S)
+HEREDOC_MARK_190 = re.compile(r"<<(-?)[ \t]*((?:\\.|\$'(?:[^'\\]|\\.)*'|'[^']*'|\"(?:[^\"\\]|\\.)*\"|[^\s;&|()<>'\"\\])*)", re.S)
+BODY_TEXT = re.compile(r"(?:\\.?|[^\\`$]|\$(?![({]))*", re.S)      # an unquoted body up to its next substitution or ${
+TO_BACKQUOTE = re.compile(r"(?:\\.|[^`\\])*", re.S)
+PROCESS = re.compile(r"(?:[<>]|(?:^|[\s;&|(])=)$")
+COMMENT_TEXT = re.compile(r"[^\n]*")
+COMMENT_IN_BACKQUOTES = re.compile(r"(?:\\[^\n]|[^`\n])*")    # the shell finds the closing backquote first
+QUOTED_PART = re.compile(r"\$'((?:[^'\\]|\\.)*)'|'([^']*)'|\"((?:[^\"\\]|\\.)*)\"|\\(.)", re.S)
+
+
+def end_word(written):
+    """A heredoc's end word as the shell compares it: its quotes removed, and only the backslashes that quote ('E\\F' ends
+    at E\\F, "E\\\\F" too, E\\F at EF). $'...' loses its backslashes undecoded: strip_comments looks for no line then."""
+    def bare(m):
+        ansi, single, double, escaped = m.groups()
+        if single is not None:
+            return single
+        if double is not None:
+            return re.sub(r'\\([$`"\\])|\\\n', r"\1", double)
+        return re.sub(r"\\(.)", r"\1", ansi, flags=re.S) if ansi is not None else escaped.strip("\n")
+    return QUOTED_PART.sub(bare, written)
+
+
+def feeds_shell(before):
+    """True when the text before a heredoc's mark, on its line, names a shell: the body is a script (N7)."""
+    return any(os.path.basename(w).lower() in SHELLS for w in re.split(r"[\s|;&(){}]+", before))
+
+
+def strip_comments(text, body=None, ends=None, scripts=True):
+    """-> (text without its shell comments, the same without its heredocs), read as the shell reads them.
+    With body, the (start, stop) of an unquoted heredoc body in text: the second is only the body's substitutions, each a
+    command on a line of its own (gh-ticket#195); then ends is the caller's, and scripts False leaves out the scripts in them.
+    A comment (gh-ticket#190) goes up to its newline or its closing backquote. A comment is a
+    # that starts a word where commands are read: the top, ( ), $( ) or backquotes, the last two in double quotes too. Quotes, $'...', ${ }, (( ))
+    and heredoc bodies hold none; a body whose end word is on no line is read as commands. A case statement is followed
+    so that a pattern's ) does not close the $( ) around it.
+    A heredoc (gh-ticket#191) is a << where commands are read; its body starts at the next newline read in the same
+    substitution, and one whose $( ) or backquotes close before that has none. It is dropped, or becomes a here-string when a
+    shell reads it, as in strip_heredocs. Only the later readings use this, so what it misreads never allows a command.
+    The reading for a # (BARE) takes only the first text, with the marks found as gh-ticket#190 found them.
+    Where this cannot tell what the shell reads, the reading for a << takes one way and the WIDE one the other
+    (gh-ticket#195), each for the whole text: a (( is arithmetic, or a subshell in a subshell; a [ with a ] on its line is a
+    subscript, or a character; $"EOF" ends at $EOF as in zsh, or at EOF as in bash; a body in a substitution goes past a line
+    that starts with EOF) as in zsh, or ends there as in bash; a shell reads a body when its name stands before the mark on
+    its line, or anywhere in the mark's pipeline, quotes removed. Only the WIDE one reads the substitutions in a body whose
+    end word is unquoted."""
+    out, bare, word = [], [], False                    # bare: out without heredocs, piece for piece; word: the # here
+                                                       # would continue a word
+    i, size = body or (0, len(text))                   # size: where the text to read stops
+    pending = [[]]                                     # the heredocs whose bodies are to come: the top's, then one list
+                                                       # for each $( and ` in ctx
+    plain, wide = BARE == "#", BARE == WIDE
+    mark_at, mine = (HEREDOC_MARK_190, 0) if plain else (HEREDOC_MARK, -1)       # mine: the list in pending a heredoc is put on
+    fed, seen, subscript, closing, bracket = False, 0, False, -1, -1       # fed: a shell is named on this line before seen
+    ctx = ["<<"] if body else []                       # what is open, innermost last: " ` ${ (( ( $( << (a body) and a case:
+                                                       # "case" up to its in, "in" where a pattern stands, "of" its body
+    lines = text.split("\n") if ends is None and "<" in text else ()
+    ends, at = {} if ends is None else ends, 0         # (dash, line): where such lines start, for the end words
+    for line in lines:
+        ends.setdefault(("", line), []).append(at)
+        ends.setdefault(("-", line.lstrip("\t")), []).append(at)
+        if wide and ")" in line:                       # EOF): bash ends a body in a substitution there, zsh does not
+            first = line.split(")", 1)[0]
+            ends.setdefault((")", first), []).append(at)
+            ends.setdefault((")-", first.lstrip("\t")), []).append(at)
+        at += len(line) + 1
+    start, command = None, True                        # where the word being read starts; it would be a command word
+    # WIDE: the pipeline read at each depth of ctx, [it names a shell, the pipeline around its ( )]; the heredocs found, for
+    # a shell may come after the body; a | was read, which goes on over a newline
+    pipes, found, piped = {0: [False, None]}, [], False
+
+    def next_pipe():
+        pipes[len(ctx)] = [False, pipes.get(len(ctx), (False, None))[1]]
+
+    def name_shell(w):
+        p = pipes.get(len(ctx)) if os.path.basename(end_word(w)).lower() in SHELLS else None
+        while p and not p[0]:
+            p[0], p = True, p[1]
+    while i < size:
+        ch, top, subs = text[i], ctx[-1] if ctx else None, len(pending)
+        if top == "<<" and (skip := BODY_TEXT.match(text, i, size).end()) > i:
+            i = skip
+            continue
+        if start is not None and top not in NO_COMMAND and ch in " \t\r\n;&|()<>`":
+            w, start = text[start:i], None             # a word ends here: a reserved word of a case, or any other
+            if wide:
+                name_shell(w)
+            if top == "case":
+                if w == "in":
+                    ctx[-1], command = "in", True
+            elif command:
+                if w == "case":
+                    ctx.append("case"); pipes[len(ctx)] = [False, pipes.get(len(ctx) - 1)]
+                elif w == "esac" and top in ("in", "of"):
+                    ctx.pop()
+                command = w in CASE_LEAD or w == "{"
+            top = ctx[-1] if ctx else None
+        reads = top not in NO_COMMAND                  # commands are read here
+        step = 1
+        if ch == "\\":                                 # an escaped character; a backslash-newline joins its lines
+            step, word = 2, word or text[i + 1:i + 2] != "\n"
+        elif ch == '"':
+            if top == '"':
+                ctx.pop()
+            else:
+                ctx.append('"')
+            word = True
+        elif ch == "'" and top != '"' and not (top == "${" and next((c for c in reversed(ctx) if c != "${"), "") in ('"', "<<")):
+            quoted = r"(?:[^'\\]|\\.)*'" if out[-1:] == ["$"] else r"[^']*'"
+            m = re.compile(quoted, re.S).match(text, i + 1, size)
+            step, word = (m.end() if m else size) - i, True
+        elif ch == "`":
+            word = "`" in ctx
+            if word:
+                k = len(ctx) - 1 - ctx[::-1].index("`")
+                del pending[len(pending) - 1 - ctx[k:].count("$("):], ctx[k:]
+            else:
+                ctx.append("`"); pending.append([]); pipes[len(ctx)] = [False, None]
+        elif not wide and (text.startswith("$((", i) or reads and not word and text.startswith("((", i)):
+            step = 3 if ch == "$" else 2
+            ctx += ["((", "(("]                        # one for each ) that closes it
+        elif text.startswith(("$(", "${"), i):
+            step, word, start, command = 2, False, None, True
+            ctx.append(text[i:i + 2])
+            if ctx[-1] == "$(":
+                pending.append([]); pipes[len(ctx)] = [False, None]
+        elif top == "${" and ch == "}" or top == "((" and ch == ")":
+            ctx.pop()
+            word = True
+        elif top == "((" and ch == "(":
+            ctx.append("((")
+        elif not reads:
+            pass
+        elif ch == "#" and not word:
+            i = (COMMENT_IN_BACKQUOTES if "`" in ctx else COMMENT_TEXT).match(text, i).end()
+            while text[i:i + 1] == "`" and out[-1:] in ([" "], ["\t"]):
+                out.pop(); bare.pop()                  # its blanks too: a closing backquote alone reads as a word (U8)
+            continue
+        elif text.startswith("<<<", i):
+            step, word = 3, False
+        elif ch == "<" and not subscript and (m := mark_at.match(text, i, size)):
+            line = max(seen, text.rfind("\n", seen, i) + 1)
+            fed, seen = line == seen and fed or feeds_shell(text[line:i]), m.end()
+            written = m.group(2).replace('$"', '"') if wide else m.group(2)      # $"EOF" is EOF in bash, $EOF in zsh
+            pending[mine].append((m.group(1), end_word(written), len(bare), fed and scripts,
+                                  pipes.setdefault(len(ctx), [False, None]), re.sub(r"\\\n", "", m.group(2))))
+            step, word = m.end() - i, True
+        elif ch == "\n" and pending[mine]:             # the bodies: copied to out as they are, up to their end words
+            end, limit = i + 1, size
+            if "`" in ctx and not plain:               # the shell finds the closing backquote first
+                if closing < i:
+                    closing = TO_BACKQUOTE.match(text, i, size).end()
+                limit = closing
+            if not piped:
+                next_pipe()
+            for dash, name, mark, script, pipe, written in pending[mine]:
+                last = name.lstrip("\t") if dash else name     # zsh strips the end word's tabs too; gh-ticket#190 did not
+                starts = ends.get((dash, last), [])
+                k = bisect_left(starts, end)
+                while plain and k < len(starts) and not text.startswith(name[:len(name) - len(last)], starts[k]):
+                    k += 1
+                at = starts[k] if k < len(starts) else limit
+                stop = text.find("\n", at, limit)
+                shuts = ends.get((")" + dash, last), []) if wide and len(pending) > 1 else []
+                n = bisect_left(shuts, end)
+                if n < len(shuts) and shuts[n] < min(at, limit):
+                    at = shuts[n]
+                    stop = text.index(")", at) - 1     # the ) is read on, as what closes the substitution
+                elif stop < 0:                         # or it is the last line, which a closing backquote may end
+                    at, stop = text.rfind("\n", 0, limit) + 1, limit
+                    if at < end or plain and k == len(starts) or (text[at:stop].lstrip("\t") if dash else text[at:stop]) != last:
+                        continue
+                lines = text[end:max(end, at - 1)]
+                if dash:
+                    lines = re.sub(r"^\t+", "", lines, flags=re.M)
+                bare[mark] = " <<<" + shlex.quote(lines) + " " if script else " "
+                found.append((mark, len(bare), lines, (end, max(end, at - 1)), script, pipe, not re.search(r"['\"\\]", written)))
+                end = min(stop + 1, limit)
+            shut, k = end == limit == closing, len(bare)
+            out.append(text[i:end]); bare.append("" if shut else "\n")
+            while shut and k and bare[k - 1][:1] != "\\":    # a closing backquote alone reads as a word (U8)
+                k -= 1
+                bare[k] = bare[k].rstrip(" \t")
+                shut = not bare[k]
+            i, word, command, pending[mine] = end, False, True, []
+            continue
+        elif ch == "(":                                # <( ), >( ) and zsh's =( ) are substitutions, as $( ) is
+            word, command = False, True
+            ctx.append("$(" if not plain and PROCESS.search("".join(out[-2:])) else "(")
+            pipes[len(ctx)] = [False, pipes.get(len(ctx) - 1) if ctx[-1] == "(" else None]
+            if ctx[-1] == "$(":
+                pending.append([])
+        elif ch == ")":
+            word, command = False, True
+            if top == "in":
+                ctx[-1] = "of"                         # the pattern's own
+                pipes[len(ctx)] = [False, pipes.get(len(ctx) - 1)]
+            else:
+                while ctx and ctx[-1] in ("case", "of"):   # no case after all: a word that only looked like one
+                    ctx.pop()
+                if ctx and ctx[-1] in ("(", "$("):
+                    word = ctx.pop() == "$("
+                    if word:
+                        pending.pop()
+        elif top == "of" and text.startswith((";;", ";&", ";|"), i):
+            step, word, command = 3 if text.startswith(";;&", i) else 2, False, True
+            ctx[-1] = "in"
+        else:
+            if ch in "[]\n":                           # $[1<<X] and a[1<<X]=: a shift
+                if ch == "[" and bracket < i:
+                    bracket = text.find("]", i) % (len(text) + 1)      # none: the end
+                subscript = ch == "[" and BARE == "<<" and bracket < len(text) and "\n" not in text[i:bracket] \
+                    and re.match(r"[A-Za-z0-9_$]", text[i - 1:i]) is not None
+            before = out[-1:]                          # >&, <&, |& and &> start no command, a second | or & does
+            if ch == ";" or ch == "\n" and not piped or ch == "|" and before == ["|"] \
+                    or ch == "&" and before not in (["<"], [">"], ["|"]) and text[i + 1:i + 2] != ">":
+                next_pipe()
+            piped = piped or ch == "|"
+            word = ch not in " \t\r\n;&|<>"
+            command = command or ch in ";&|\n"
+        if start is None and word:
+            start, piped = i, False
+        out.append(text[i:i + step]); bare.append(out[-1]); i += step
+        if body and (subs == 1 or len(pending) == 1):  # a body's own text goes, and `x` is written $(x)
+            bare[-1] = "\n: $(" if len(pending) > subs else ")" if len(pending) < subs else ""
+    if wide:
+        if start is not None:
+            name_shell(text[start:size])
+        for mark, at, lines, span, script, pipe, expands in reversed(found):
+            if pipe[0] and scripts:                    # with a shell's word: the pipeline's may stand in another segment
+                bare[mark] = " bash <<<" + shlex.quote(lines) + " "
+            if expands:                                # a script's own heredocs are read with it, not here a second time
+                bare[at] = strip_comments(text, span, ends, scripts and not (script or pipe[0]))[1] + bare[at]
+    return "".join(out), "".join(bare)
+
 
 def strip_heredocs(text):
     """Drop heredoc bodies; a body fed to a shell (bash <<EOF) becomes a here-string, read as a script (N7).
@@ -170,8 +448,7 @@ def strip_heredocs(text):
         j = i + 1
         while j < len(lines) and lines[j].strip() != m.group(2):
             j += 1
-        fed = any(os.path.basename(w).lower() in SHELLS for w in re.split(r"[\s|;&(){}]+", line[:m.start()]))
-        body = " <<<" + shlex.quote("\n".join(lines[i + 1:j])) + " " if fed else " "
+        body = " <<<" + shlex.quote("\n".join(lines[i + 1:j])) + " " if feeds_shell(line[:m.start()]) else " "
         out.append(line[:m.start()] + body + line[m.end():])
         i = j + 1
     return "\n".join(out)
@@ -754,7 +1031,13 @@ class Level:
     levels. parts: split_segments' (a $( ) head's U8 is raised here, before any command is checked, as before)."""
 
     def __init__(self, text):
-        self.text, self.stripped = text, strip_heredocs(text)
+        if BARE:
+            given, (text, stripped) = text, strip_comments(text)
+            if BARE == "#":
+                stripped = strip_heredocs(text)
+            if LEVELS or text != given:                # main() has read the whole text as it was given
+                session_text(text)                     # U10 reads each level's text too: a script's comments hide nothing
+        self.text, self.stripped = text, stripped if BARE else strip_heredocs(text)
         self.parts = split_segments(self.stripped)
         self.cur, self._segs, self._dyn, self._ment = None, False, None, {}
         self.plain = not LEVELS and plain(text)        # the gate reads the whole text: the top level's
@@ -971,6 +1254,8 @@ def parse_git(toks, cwd):
             base += [t + "=" + absolute(toks[i + 1], cwd)]; i += 2
         elif t in GIT_OPTS_WITH_VALUE and i + 1 < len(toks):
             i += 2
+        elif t == "--shallow-file":                              # git's own, not in git -h; it takes a value (gh-ticket#195)
+            raise Deny("U8", "git --shallow-file is git's internal option and git-policy does not read past it: leave it out")
         elif t.startswith("-"):
             i += 1
         else:
@@ -1045,23 +1330,48 @@ def push_positional(args):
             i += 2; continue
         if a.startswith("--repo="):
             repo_opt = a.split("=", 1)[1]
+        if a == "-":                                   # to git a remote's name, so the word after it is a refspec
+            raise Deny("U3", "git push takes a lone - as a remote's name: name the remote and the refspec")
         if a.startswith("-"):
             i += 1; continue
         positional.append(a); i += 1
     return positional, repo_opt
 
 
-def check_push_text(args, configs):
-    """U1 to U4 on the push's own words: no repository state, so they hold when none resolves (gh-ticket#62)."""
-    force = any(a in ("-f", "--force", "--force-if-includes") or a.startswith("--force-with-lease") for a in args)
-    if force or any(not a.startswith("-") and a.startswith("+") for a in args):
+PUSH_UNSURE = re.compile(r"[$`*?\[{\\'\"\s]|^$")       # a word the shell may expand to none or several, one not read whole,
+                                                       # or one that a second shell splits or loses (ssh host git push)
+
+
+def push_values(args):
+    """The indexes of the words git push takes as the value of the option before them (gh-ticket#63), -qo's included: -d
+    or --force there is no flag. Which word is a value depends on every word before it, so there are none where git's
+    reading is not certain from the text: with --, a lone - (a remote's name), a shortened option name or a word in
+    PUSH_UNSURE anywhere."""
+    values, i = set(), 0
+    while i < len(args):
+        a = args[i]
+        takes = a in PUSH_OPTS_WITH_VALUE or re.fullmatch(r"-(?!-)[^o]*o", a) is not None
+        if a in ("-", "--", "--end-of-options") or not takes and long_option(a, PUSH_OPTS_WITH_VALUE) \
+                or any(PUSH_UNSURE.search(w) for w in args[i:i + 1 + takes]):
+            return set()
+        if takes:
+            values.add(i + 1)
+        i += 1 + takes
+    return values
+
+
+def check_push_text(args, flags):
+    """U1 to U4 on the push's own words: no repository state, so they hold when none resolves (gh-ticket#62). flags: args
+    without the options' values."""
+    force = any(a in ("-f", "--force", "--force-if-includes") or a.startswith("--force-with-lease") for a in flags)
+    if force or any(not a.startswith("-") and a.startswith("+") for a in flags):
         raise Deny("U1", "force push is never allowed")
-    if "--all" in args or "--mirror" in args or any("local-history" in a for a in args):
+    if "--all" in flags or "--mirror" in flags or any("local-history" in a for a in flags):
         raise Deny("U2", "local-history is never pushed, and --all or --mirror would carry it")
-    no_verify = any(a.startswith("--no-ver") and "--no-verify".startswith(a) for a in args)   # git takes --no-veri, --no-verif too
-    if no_verify or any(c.lower().startswith("core.hookspath") for c in configs):
+    no_verify = any(a.startswith("--no-ver") and "--no-verify".startswith(a) for a in flags)   # git takes --no-veri, --no-verif too
+    if no_verify:                                          # a core.hooksPath override: check_git, every subcommand
         raise Deny("U3", "a push must run the pre-push hook: no --no-verify, no core.hooksPath override")
-    if "--delete" in args or "-d" in args:
+    if "--delete" in flags or "-d" in flags:
         raise Deny("U4", "deleting a remote branch needs the owner's yes; he runs it")
     if any(r.startswith(":") for r in push_positional(args)[0][1:]):
         raise Deny("U4", "a :branch refspec deletes the remote branch; the owner runs deletions")
@@ -1094,7 +1404,7 @@ def check_push(repo, args, configs, opted):
             msg = repo.git("log", "-1", "--format=%B", sha) or ""
             m = MARKERS.search(msg)
             if m:
-                raise Deny("U3", f"commit {sha[:8]} is marked \"{m.group(0)}\" and is never pushed")
+                raise Deny("U3", f"commit {sha[:8]} is marked \"{m.group(m.lastindex)}\" and is never pushed")
     return remote, refspecs, sources
 
 
@@ -1167,11 +1477,61 @@ def new_branch_names(sub, args):
     return names
 
 
+HOOKS_KEY = "core.hookspath"                                   # git's keys ignore case in the section and the name
+HOOKS_U3 = ("a git command must run the repository's hooks: no core.hooksPath override, by -c, --config-env, a "
+            "GIT_CONFIG_* pair or a git config write (gh-ticket#75)")
+CONFIG_READS = ("--get", "--get-all", "--get-regexp", "--get-urlmatch", "--get-color", "--get-colorbool", "--list")
+CONFIG_WRITES = ("--unset", "--unset-all", "--add", "--replace-all", "--edit")
+CONFIG_SECTIONS = ("--remove-section", "--rename-section")
+CONFIG_LONG_WITH_VALUE = ("--file", "--blob", "--type", "--default", "--comment", "--value", "--url")
+CONFIG_SHORT_WITH_VALUE = ("-f", "-t")
+
+
+def long_option(a, names):
+    """A --word git's option parser takes as one of names: the whole name, or an abbreviation of at least one letter.
+    An abbreviation git calls ambiguous is taken too, so the check fails closed."""
+    return a.startswith("--") and len(a) > 2 and any(n.startswith(a) for n in names)
+
+
+def config_writes_hooks(args):
+    """git config args that write, unset or remove core.hooksPath, or remove or rename the core section, failing
+    closed: a call naming the key is a write unless it is a plain read (the key alone, a --get form, get or list).
+    Options and their values are read first, git's abbreviations of long options included (gh-ticket#75)."""
+    flags, positional, skip = [], [], False
+    for a in (x.lower() for x in args):
+        if skip:
+            skip = False; continue
+        name = a.split("=", 1)[0]
+        if a.startswith("--") and "=" not in a and long_option(name, CONFIG_LONG_WITH_VALUE) \
+                and not long_option(name, CONFIG_READS + CONFIG_WRITES + CONFIG_SECTIONS) or a in CONFIG_SHORT_WITH_VALUE:
+            skip = True; continue
+        if a.startswith("-"):
+            flags.append(name); continue
+        positional.append(a)
+    action = positional[0] if positional else ""
+    if any(long_option(f, CONFIG_SECTIONS) for f in flags) or action in ("remove-section", "rename-section"):
+        return any(p == "core" or p.startswith("core.") for p in positional)
+    if HOOKS_KEY not in positional:
+        return False
+    if any(long_option(f, CONFIG_WRITES) or f == "-e" for f in flags) or action in ("set", "unset", "edit"):
+        return True
+    if any(f == "-l" or len(f) > 3 and long_option(f, CONFIG_READS) for f in flags) or action in ("get", "list"):
+        return False
+    return len(positional) != 1
+
+
 def check_git(toks, cwd):
     base, sub, args, configs = parse_git(toks, cwd)
+    # U3 on the command's own words, every subcommand, before any repository is read (gh-ticket#75)
+    if any(c.lower().split("=", 1)[0].startswith(HOOKS_KEY) for c in configs):
+        raise Deny("U3", HOOKS_U3)
+    if sub == "config" and config_writes_hooks(args):
+        raise Deny("U3", HOOKS_U3)
     if not sub:
         return
-    args = split_short_flags(sub, args)
+    values = push_values(args) if sub == "push" else ()         # split, a value -xo would read as an option that takes a value
+    flags = split_short_flags(sub, [a for i, a in enumerate(args) if i not in values])
+    args = [w for i, a in enumerate(args) for w in ([a] if i in values else split_short_flags(sub, [a]))]
     # U1 to U4 on the command's own words, before the repository is resolved: they fail closed (gh-ticket#62)
     if sub == "branch" and any(a in ("-d", "-D", "--delete") for a in args):
         raise Deny("U4", "deleting a branch needs the owner's yes; he runs it")
@@ -1181,9 +1541,10 @@ def check_git(toks, cwd):
     if sub == "update-ref" and any(a in ("-d", "--delete") for a in args):
         raise Deny("U4", "removing a ref needs the owner's yes; he runs it")
     if sub == "worktree" and args[:1] == ["remove"] and any(a in ("--force", "-f") for a in args):
-        raise Deny("U4", "git worktree remove --force discards a tree's changes; the owner runs it")
+        raise Deny("U4", "git worktree remove --force discards a tree's changes; the owner runs it. Use plain git worktree "
+                         "remove, which refuses by itself when the tree holds changes")
     if sub == "push":
-        check_push_text(args, configs)
+        check_push_text(args, flags)
     repo = Repo(base)
     if not repo.ok:
         return
@@ -1387,6 +1748,17 @@ def split_at(toks, k):
     return None
 
 
+PICKAXE = ("log", "show", "diff", "reflog", "whatchanged")      # git's commands whose -S STR is a search (gh-ticket#166)
+INERT = re.compile(r"(?:-S)?'[^']*'|(?:[^$`]|\$(?![({\[]))*")   # a word as written: one '...', or no $( ${ $[ or backquote
+
+
+def searches(toks, written, aligned):
+    """True for a git command whose -S is git's own search, when the shell runs nothing inside any of its words."""
+    if not aligned or "--shallow-file" in toks:            # wherever it stands: the reading as env's split string stays
+        return False
+    return parse_git(toks, "/")[1] in PICKAXE and all(INERT.fullmatch(w) for w in written)
+
+
 def split_string(word, line, rest, structured, cwds, fed, wrest=None, aligned=True, starts=True):
     """N3b: env's split string re-lexed with the words after it (env appends them), checked as one command from a
     copy of the candidate cwds (env runs it: its cd never moves the caller); its folders join the caller's. wrest:
@@ -1497,11 +1869,12 @@ def check_command(toks, structured, cwds, fed, help_ok=False, written=None, alig
     if split:                                                      # N3b at the head: env -S 'gh pr' merge 12
         split_string(split[0], split[0], toks[split[1]:], structured, cwds, fed, written[split[1]:], aligned)
     xargs_at = 0 if head == "xargs" else None
+    pickaxe = head == "git" and searches(toks, written, aligned)
     for k in range(1, len(toks)):                                  # N2: gh and git behind any runner
         here = feed(fed, FED_XARGS, toks[xargs_at + 1:k]) if xargs_at is not None else fed
         if k in shells:                                            # N3: a shell's script operand, anywhere
             script(toks[shells[k]], cwds, toks[k], here)
-        split = split_at(toks, k)
+        split = None if pickaxe and toks[k].startswith("-S") else split_at(toks, k)
         if split:                                                  # N3b anywhere: xargs -I X env -S 'gh pr X 12'
             split_string(split[0], split[0], toks[split[1]:], structured, cwds, here, written[split[1]:], aligned)
         w = os.path.basename(toks[k]).lower()
@@ -1543,6 +1916,19 @@ def evaluate(text, cwds, fed=None, help_ok=False):
 
 SCOPE = re.compile(r"&&|\|\||;|\n|(?<![<>&|])&(?![>&])")       # a pipeline: | does not split; quotes are ignored
 WORD = re.compile(r"[a-z0-9_-]+")                              # whole words, - included: gh-ticket is not gh
+READ_CALL = re.compile(r"(?<![a-z0-9_./-])gh(?:[ \t]+(?:-r|--repo)[ \t=]+[a-z0-9_./-]+)?[ \t]+pr[ \t]+"
+                       r"(?:view|list|checks|diff|status)(?![a-z0-9_-])")     # in lower case, as the backstop reads
+
+
+def reads_only(scope):
+    """True when gh and pr stand in a pipeline only as read calls, so that merge, create, new or revert there is data: a
+    jq key, a search (gh-ticket#175). Read again without quotes and backslashes, since p"r" is pr to a shell inside
+    ssh host '...'. A substitution can build any word, one of a process too, so can a variable that is not a read
+    call's own argument, and a shell runs what a filter before it rewrote."""
+    if re.search(r"[$<>=]\(|`", scope) or any("$" in READ_CALL.split(stage)[0] for stage in scope.split("|")):
+        return False
+    return not any({"gh", "pr", *SHELLS} & set(WORD.findall(READ_CALL.sub(" ", t)))
+                   for t in (scope, re.sub(r"[\\'\"]", "", scope)))
 
 
 def backstop(text):
@@ -1553,17 +1939,24 @@ def backstop(text):
         words = set(WORD.findall(scope))
         if {"gh", "ticket", "merge"} <= words and any(no_codex(w) for w in words):
             raise Deny("U5", "this command line names gh, ticket, merge and --no-codex (or a prefix of it) in one pipeline, "
-                             "and git-policy refuses such text whatever its shape: put the text in a file (global rule 9), "
-                             "or search with the Grep tool")
-        if {"gh", "pr"} <= words and words & set(U6_ACTIONS):
+                             "and git-policy refuses such text whatever its shape: put the text in a file (global rule 9); "
+                             + SEARCH)
+        if {"gh", "pr"} <= words and words & set(U6_ACTIONS) and not reads_only(scope):
             raise Deny("U6", "this command line names gh, pr and merge (or create, new or revert) in one pipeline, and "
-                             "git-policy refuses such text whatever its shape: put the text in a file (global rule 9), or "
-                             f"search with the Grep tool; {U6_REVERT}")
+                             "git-policy refuses such text whatever its shape: put the text in a file (global rule 9), or, if "
+                             f"the program takes its text only inline, stop and report it; {SEARCH}; {U6_REVERT}")
 
 
 SHIM_MARKER = re.compile(r"GH_TICKET_INNER(?![A-Za-z0-9_])")    # (c1): no left boundary, -S<name> too (gh-ticket#53)
 SHIM_RUN = re.compile(r"[\s;&|()<>'\"`]+")                     # (c2): runs of text, cut where a shell word could end
 GH_FOLDERS = ("/.config/gh", "/.local/share/gh", "/.local/state/gh", "/.cache/gh")
+# (c2)'s text (gh-ticket#176): plain names before /gh, never bin/gh, one blank after an argument: simctl/gh, "simctl/gh",
+# --json/gh, 's/gh ...'. A run that starts elsewhere is the end of a longer word (b''in/gh, "$B"in/gh, My\ Disk/gh) or a
+# command word, and one that ends at a quote it did not open ends a quoted path ("/My Disk/gh").
+GH_NAMES = r"(?![\w/-]*bin/gh)(?:--)?\w[\w-]*(?:/\w[\w-]*)*/gh"
+GH_TEXT = re.compile(rf"(?<=[^\s\\;&|()<>{{}}!`][ \t])(?:['\"]s/gh|{GH_NAMES}|(['\"]){GH_NAMES}\1)(?=[\s;&|)]|$)", re.I | re.A)
+GH_PLAIN = re.compile(GH_NAMES, re.I | re.A)
+GH_END = re.compile(r".*/gh(?![\w.-])", re.I | re.A)            # a run up to its last /gh: /opt/x/gh$X too
 SETS_PATH = re.compile(r"(?<![A-Za-z0-9_$])PATH\+?="           # PATH= and PATH+=, never PYTHONPATH= or $PATH
                        r"|(?<![A-Za-z0-9_-])(?:export|typeset|declare|local|readonly)(?![A-Za-z0-9_-])"
                        r"[^;&|\n()]*?(?<![A-Za-z0-9_$])(?<!\$\{)PATH(?![A-Za-z0-9_])"
@@ -1571,18 +1964,33 @@ SETS_PATH = re.compile(r"(?<![A-Za-z0-9_$])PATH\+?="           # PATH= and PATH+
 GH_WORD = re.compile(r"(?:^|(?<=[\s;&|('\"`/]))gh(?:-ticket)?(?![A-Za-z0-9_.-])", re.I)   # (c3): gh or gh-ticket alone
 
 
+def gh_paths(text):
+    """(c2): the runs of text that end in /gh, but for the shim and gh's own folders."""
+    return [w for w in SHIM_RUN.split(text) if (low := w.lower()).endswith("/gh")
+            and not (low.endswith("/shim/gh") or low == "shim/gh" or low.endswith(GH_FOLDERS))]
+
+
+def gh_not_text(text):
+    """Those runs without the ones that are text (GH_TEXT). Where a text is let pass, a path to gh that shows only once
+    quotes, backslashes and line joins are gone counts too: beside a/gh, /opt/x/g\\h does not slip through."""
+    if not gh_paths(text):
+        return []
+    ends = map(GH_END.match, SHIM_RUN.split(re.sub(r"\\\n|[\\'\"]", "", text)))
+    return gh_paths(GH_TEXT.sub(" ", text)) + [m.group() for m in ends if m and gh_paths(m.group())
+                                               and not GH_PLAIN.fullmatch(m.group())]
+
+
 def shim_text(text):
     """U9 (gh-ticket#45): raw text that would get past the gh shim, quotes ignored, heredoc bodies included."""
     if SHIM_MARKER.search(text):
         raise Deny("U9", "this command names GH_TICKET_INNER, the marker that lets gh-ticket's own gh calls past the gh "
-                         "shim; only gh-ticket sets it: run gh ticket ..., and search for the name with the Grep or Read tool")
-    for w in SHIM_RUN.split(text):
-        low = w.lower()
-        if low.endswith("/gh") and not (low.endswith("/shim/gh") or low == "shim/gh" or low.endswith(GH_FOLDERS)):
-            raise Deny("U9", f"{w[:60]} names gh by a path, which skips the gh shim (gh-ticket#45): call it as gh")
+                         f"shim; only gh-ticket sets it: run gh ticket ...; {SEARCH}")
+    paths = gh_not_text(text)
+    if paths:
+        raise Deny("U9", f"{paths[0][:60]} names gh by a path, which skips the gh shim (gh-ticket#45): call it as gh; {SEARCH}")
     if SETS_PATH.search(text) and GH_WORD.search(text):    # the owner's ruling: a PATH set alone is allowed
         raise Deny("U9", "this command sets PATH and names gh, which can put the real gh ahead of the gh shim: set "
-                         "PATH in a command that does not call gh")
+                         f"PATH in a command that does not call gh; {SEARCH}")
 
 
 SESSION_MARKERS = ("CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION")   # pre-push's SESSION, reference-transaction's session()
@@ -1595,11 +2003,11 @@ REDIRECTION = re.compile(r"[<>&]*[<>][<>&|]*")                  # > >> < << <<< 
 FALLBACK_CUT = re.compile(r"&&|\|\|?|;|\n|[()]|(?<![<>&|])&(?![>&])")   # where a command ends, never inside 2>&1
 U10_UNREADABLE = "(unreadable)"                                 # env_clears: the fallback refused a word it read
 U10_C1 = (f"this command names {' or '.join(SESSION_MARKERS)}, the markers the git hooks read to tell an agent session "
-          "from the owner's terminal (gh-ticket#57). A session never reads, sets or unsets them: search with the Grep or "
-          "Read tool; a test that needs the owner's terminal clears them inside its test file; anything else that needs "
-          "them gone is run from the owner's terminal")
+          f"from the owner's terminal (gh-ticket#57). A session never reads, sets or unsets them: {SEARCH}; a test that "
+          "needs the owner's terminal clears them inside its test file; anything else that needs them gone is run from the "
+          "owner's terminal")
 U10_C2 = ("{} starts a command without the session markers the git hooks read (gh-ticket#57): drop one variable with "
-          "env -u NAME, clear the environment inside a test file the suite runs, or run it from the owner's terminal")
+          f"env -u NAME, clear the environment inside a test file the suite runs, or run it from the owner's terminal; {SEARCH}")
 U10_C2U = ("this text cannot be read to rule out env -i or exec -c (gh-ticket#57): write the script with the Write tool "
            "(not a heredoc, which is read the same way) and run it by path (bash /tmp/x.sh), or run it from the "
            "owner's terminal")
@@ -1770,6 +2178,16 @@ def u10_fallback(text):
         return None
 
 
+GIT_CONFIG_ENV = re.compile(r"GIT_CONFIG_(?:KEY_|PARAMETERS)", re.I)
+
+
+def hooks_text(text):
+    """U3 (gh-ticket#75): raw text that names a GIT_CONFIG_KEY_<n> or GIT_CONFIG_PARAMETERS variable and
+    core.hooksPath, quotes ignored, wherever the pair is set (a prefix, env, an export earlier in the line)."""
+    if GIT_CONFIG_ENV.search(text) and HOOKS_KEY in text.lower():
+        raise Deny("U3", f"{HOOKS_U3}; {SEARCH}")
+
+
 def session_text(text):
     """U10 (gh-ticket#57): raw text that would hide an agent session from the git hooks, quotes ignored for (c1), heredoc
     bodies included, backslash-newlines joined. Fails closed: a text the lexer cannot read, or an error in the scan,
@@ -1791,6 +2209,26 @@ def session_text(text):
         raise Deny("U10", U10_C2.format(form))
 
 
+def without_comments(text, cwds):
+    """The second reading (gh-ticket#190, #191): the text again, at every level without its comments and heredocs, as the
+    shell reads them. The first reading takes a quote or a heredoc mark in a comment as real, so a command between two
+    comments could pass as quoted text, and so could U10's env and exec; and it takes a << in quotes or arithmetic as a
+    heredoc, and half an end word as the whole, so every line after one could pass as its body. A text with a # and a << is
+    read both ways: with strip_heredocs too, so that what gh-ticket#190 refused stays refused. One with a << is read once
+    more (WIDE, gh-ticket#195), apart, so that what the reading for a << refuses stays refused. These run last and only
+    refuse: whatever the checks before them refused stays refused."""
+    global BARE
+    for BARE in ("#", "<<", WIDE):
+        if BARE[:2] in text.replace("\\\n", ""):
+            try:
+                evaluate(text, cwds)
+            except Deny as d:
+                if BARE != WIDE:
+                    raise
+                raise Deny(d.rule, d.reason + "; seen with each heredoc read as the shell runs it, the $( ) and backquotes in "
+                           "an unquoted body included: quote the end word (<<'EOF') when the body is only text") from None
+
+
 def main():
     raw = sys.stdin.read()
     capture = LOG.parent / "capture"
@@ -1804,6 +2242,7 @@ def main():
     try:
         if os.environ.get("GIT_POLICY_TEST_CRASH") == "1":  # D1: every text is parsed, no fast path (g\\h is gh)
             raise RuntimeError("forced crash for the test suite")
+        hooks_text(text)                                   # U3's GIT_CONFIG_* pairs, before any repository read (gh-ticket#75)
         help_text = HELP_TEXT.fullmatch(text) is not None   # one of U6's eight help lines, as the whole text (gh-ticket#30)
         try:
             evaluate(text, [data.get("cwd") or os.getcwd()], help_ok=help_text)
@@ -1817,11 +2256,13 @@ def main():
             backstop(text)
         shim_text(text)                                    # a help line holds no marker, /gh or PATH
         session_text(text)
+        without_comments(text, [data.get("cwd") or os.getcwd()])
         return 0
     except Deny:
         raise
     except Exception:                                      # U10 holds when the parser does not (gh-ticket#57): a
         session_text(text)                                 # refusal here exits 2; otherwise the crash fails open below
+        hooks_text(text)                                   # and U3's GIT_CONFIG_* pairs (gh-ticket#75)
         raise
 
 
